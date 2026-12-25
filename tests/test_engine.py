@@ -197,6 +197,36 @@ class ChallengeTest(unittest.TestCase):
         self.assertIsInstance(out, str)
 
 
+class GuidanceTest(unittest.TestCase):
+    """The engine never leaves a player without a way forward.
+
+    Whenever the player types something the world does not answer, or asks
+    to travel and there is no road, the engine points them back at the words
+    it does answer -- and the how-to-play note is shown the moment a journey
+    begins or is resumed.
+    """
+
+    def test_a_new_journey_opens_with_instructions(self):
+        out = game_output(GameState(), [])
+        self.assertIn("How to play", out)
+
+    def test_an_unknown_verb_points_at_help(self):
+        out, _ = run_game(_state("prologue", "desk"), ["florb"])
+        self.assertIn("'help'", out)
+
+    def test_a_failed_travel_points_at_the_map(self):
+        out, _ = run_game(_state("hub", "hall"), ["go to xyzzy"])
+        self.assertIn("'map'", out)
+
+    def test_a_bare_travel_command_points_at_the_map(self):
+        out, _ = run_game(_state("hub", "hall"), ["go"])
+        self.assertIn("'map'", out)
+
+    def test_help_lists_the_verbs_the_engine_answers(self):
+        out, _ = run_game(_state("prologue", "desk"), ["help"])
+        self.assertIn("What you can say to the Tree", out)
+
+
 class PersistenceIntegrationTest(unittest.TestCase):
     """The loop saves automatically on scene transitions."""
 

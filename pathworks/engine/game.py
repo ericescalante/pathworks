@@ -33,7 +33,7 @@ from typing import Dict, List, Optional, Tuple
 
 from ..content import registry
 from ..content.base import Challenge, Journey, Scene
-from .commands import dispatch_meta
+from .commands import dispatch_meta, how_to_play
 from .parser import Command, ParseError, Parser
 from .persistence import (DEFAULT_SLOT, delete_save, latest_save, list_saves,
                          load_game, save_game)
@@ -50,7 +50,7 @@ __all__ = ["Game", "main", "run"]
 _META_COMMANDS = {
     "save", "load", "restore", "resume", "quit", "exit",
     "look", "inventory", "inv", "i", "map", "tree",
-    "wait", "z", "again", "redo",
+    "wait", "z", "again", "redo", "help",
 }
 
 # A path is "open" when the player has stood in at least one of the spheres
@@ -79,7 +79,17 @@ class Game:
         self._clear_screen()
         self._title_screen()
         self._boot()
+        self._show_instructions()
         self._loop()
+
+    def _show_instructions(self) -> None:
+        """Print the how-to-play note, so the player is never lost.
+
+        Shown once after boot -- whether the journey is new or resumed --
+        before the first prompt, and again whenever the player asks for
+        'help'.
+        """
+        self.renderer.system(how_to_play())
 
     # -- boot ----------------------------------------------------------------
 
@@ -149,11 +159,14 @@ class Game:
         self._set_location("prologue", "")
 
     def _load_slot(self, slot: str) -> None:
-        data = load_game(slot)
-        if data is None:
+        # ``load_game`` already returns a rebuilt ``GameState`` (it runs the
+        # saved dict through ``GameState.from_dict`` internally), so use it
+        # directly rather than converting a second time.
+        state = load_game(slot)
+        if state is None:
             self.renderer.system("The requested save could not be read.")
-            return None
-        self.state = GameState.from_dict(data)
+            return
+        self.state = state
         self.slot = slot
         self._set_location(self.state.location, self.state.scene,
                             fresh=True)
@@ -200,7 +213,9 @@ class Game:
         try:
             return self.parser.parse(raw)
         except ParseError:
-            self.renderer.system("The Tree doesn't understand those words.")
+            self.renderer.system(
+                "The Tree doesn't understand those words. Type 'help' to "
+                "see what you can say.")
             return self._read_command()
 
     # -- scene rendering -------------------------------------------------------
@@ -309,9 +324,11 @@ class Game:
                 return
 
         # Otherwise: the player is trying to do something the world has no
-        # rule for. Give them the room to say what they mean.
+        # rule for. Give them the room to say what they mean -- and the way
+        # back to the list of words the Tree does answer.
         self.renderer.system(
-            "You can't do that here. The Tree only offers what it offers.")
+            "You can't do that here. The Tree only offers what it offers. "
+            "Type 'help' to see what you can say.")
 
     def _meta(self, command: Command) -> bool:
         """Handle save / load / quit / map. Returns True if handled."""
@@ -379,7 +396,9 @@ class Game:
     def _travel(self, raw: str) -> bool:
         """Parse a travel attempt: 'path <number>' or a sphere name."""
         if not raw:
-            self.renderer.system("Travel where? The Tree is before you.")
+            self.renderer.system(
+                "Travel where? The Tree is before you. Type 'map' to see "
+                "the roads that stand open.")
             return True
 
         tokens = [t for t in raw.lower().split() if t.isalpha() or t.isdigit()]
@@ -399,7 +418,8 @@ class Game:
         # No number: the player named a place instead. Only numbered paths open,
         # so the Tree does not know the name.
         self.renderer.system(
-            "There is no road there by that name. Speak a path's name or number.")
+            "There is no road there by that name. Speak a path's name or "
+            "number, or type 'map' to see the roads that stand open.")
         return True
 
     def _enter_path(self, number: int) -> bool:

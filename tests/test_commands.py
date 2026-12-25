@@ -73,5 +73,34 @@ class AgainTest(unittest.TestCase):
         self.assertTrue(result)
 
 
+class HelpTest(unittest.TestCase):
+    """The help verb lists the verbs the engine really answers."""
+
+    def test_help_lists_every_verb_it_advertises(self):
+        result = commands.dispatch_meta("help", "", GameState(), renderer=None)
+        self.assertIsInstance(result, str)
+        for verb in ("look", "inventory", "wait", "again", "map",
+                     "travel", "save", "load", "help", "quit"):
+            self.assertIn(verb, result)
+
+    def test_help_points_the_player_at_the_words_that_never_change(self):
+        result = commands.dispatch_meta("help", "", GameState(), renderer=None)
+        self.assertIn("'help'", result)
+
+
+class HowToPlayTest(unittest.TestCase):
+    """The note shown at the start of a journey, and after a load."""
+
+    def test_how_to_play_lists_the_core_verbs(self):
+        text = commands.how_to_play()
+        for verb in ("look", "travel", "map", "save"):
+            self.assertIn(verb, text)
+
+    def test_how_to_play_points_at_the_help_verb(self):
+        text = commands.how_to_play()
+        self.assertIn("'help'", text)
+        self.assertIn("'?'", text)
+
+
 if __name__ == "__main__":
     unittest.main()

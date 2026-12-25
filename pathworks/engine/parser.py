@@ -40,6 +40,7 @@ _META_VERBS = {
     "exit": "quit",
     "look": "look",
     "l": "look",
+    "help": "help",
     "inventory": "inventory",
     "inv": "inventory",
     "i": "inventory",
@@ -197,6 +198,13 @@ class Parser:
         Raises :class:`ParseError` only if the input is empty / whitespace.
         """
         text = raw.strip().lower()
+
+        # A lone "?" (or a run of nothing but question marks) is the universal
+        # ask-for-help key, so fold it onto the "help" verb before punctuation
+        # is stripped -- otherwise "?" would reduce to empty text and raise.
+        if text and set(text) <= {"?", " "}:
+            text = "help"
+
         # Strip punctuation but keep internal spaces.
         text = re.sub(r"[^\w\s'-]", " ", text)
         text = re.sub(r"\s+", " ", text).strip()
