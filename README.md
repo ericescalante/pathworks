@@ -101,5 +101,3 @@ Little Python project generated via this AI stack:
 - Model: mlx-community/Qwen4-35B-A3B-4bit
 - Opencode 
 - Opencode plugin for Visual Studio Code
-
-Love is the law, love under will.
