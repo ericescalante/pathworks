@@ -117,8 +117,9 @@ class Game:
         r.system("")
         
         # Render the tree with gradient
-        # Lines 11+ are the tree
-        tree_lines = screen[11:]
+        # Lines 11+ are the tree; the last three lines are blank/invitation/blank,
+        # so stop two short of the end to keep the invitation out of the tree art.
+        tree_lines = screen[11:-2]
         for line in tree_lines:
             if line.strip():
                 r.art([line])
