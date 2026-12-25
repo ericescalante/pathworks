@@ -36,5 +36,5 @@ env/
 .DS_Store
 Thumbs.db
 
-# Game saves (optional - uncomment if you don't want saves in repo)
-# saves/
+# Game saves
+saves/autosave.json
